@@ -1,0 +1,1192 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SecureCycle-Coop — Desktop Telemetry & Risk Dashboard</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+          colors: {
+            base: '#0B1120',
+            chrome: '#0F172A',
+            card: '#131C31',
+            cardHover: '#18243E',
+            borderMain: '#1E293B',
+            tealAccent: '#14B8A6',
+            tealDark: '#0D9488',
+            emeraldOk: '#10B981',
+            amberWarn: '#F59E0B',
+            roseDanger: '#F43F5E',
+          },
+          boxShadow: {
+            glowTeal: '0 0 24px rgba(20, 184, 166, 0.22)',
+            glowRose: '0 0 20px rgba(244, 63, 94, 0.22)',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    html, body {
+      background-color: #0B1120;
+      color: #F1F5F9;
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+    }
+    /* Custom subtle scrollbars */
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: #0B1120; }
+    ::-webkit-scrollbar-thumb { background: #1E293B; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #334155; }
+
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .view-enter {
+      animation: fadeInUp 0.22s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes slideUpSheet {
+      from { transform: translateY(100%); opacity: 0.6; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .sheet-enter {
+      animation: slideUpSheet 0.26s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes pulseRing {
+      0% { transform: scale(0.9); opacity: 0.9; }
+      70% { transform: scale(1.75); opacity: 0; }
+      100% { transform: scale(1.75); opacity: 0; }
+    }
+    .pulse-ring {
+      animation: pulseRing 2s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+      transform-origin: center;
+      transform-box: fill-box;
+    }
+  </style>
+</head>
+<body class="font-sans antialiased selection:bg-tealAccent/30 selection:text-tealAccent">
+
+  <!-- Toast Container (positioned above mobile bottom nav) -->
+  <div id="toast-container" class="fixed bottom-20 md:bottom-5 right-4 left-4 md:left-auto z-[100] flex flex-col gap-2.5 md:max-w-sm pointer-events-none"></div>
+
+  <!-- ====================================================================== -->
+  <!-- AUTHENTICATED DESKTOP APP SHELL (Direct Entry - No Auth Layer)         -->
+  <!-- ====================================================================== -->
+  <div id="app-shell" class="min-h-screen w-full flex bg-base">
+
+    <!-- Fixed Left Sidebar (240px on desktop) -->
+    <aside class="hidden md:flex fixed inset-y-0 left-0 w-[240px] bg-chrome border-r border-borderMain flex-col z-40">
+      <!-- Brand Header -->
+      <div class="h-16 px-5 flex items-center gap-3 border-b border-borderMain shrink-0">
+        <div class="w-9 h-9 rounded-xl bg-tealAccent/15 border border-tealAccent/40 flex items-center justify-center">
+          <i data-lucide="shield-check" class="w-5 h-5 text-tealAccent"></i>
+        </div>
+        <div class="leading-tight">
+          <div class="text-sm font-extrabold tracking-tight text-white">SecureCycle<span class="text-tealAccent">-Coop</span></div>
+          <div class="text-[10px] font-mono text-slate-400">Campus Network • Desktop</div>
+        </div>
+      </div>
+
+      <!-- Navigation Links -->
+      <nav class="flex-1 p-3.5 space-y-1.5 overflow-y-auto">
+        <div class="px-3 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-wider text-slate-500">Workspace</div>
+        <button onclick="navigate('dashboard')" data-nav="dashboard" class="side-nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition">
+          <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+          <span>Dashboard Overview</span>
+        </button>
+        <button onclick="navigate('map')" data-nav="map" class="side-nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition">
+          <i data-lucide="map-pinned" class="w-4 h-4"></i>
+          <span>Campus Risk Map</span>
+        </button>
+        <button onclick="navigate('security')" data-nav="security" class="side-nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition">
+          <i data-lucide="shield-alert" class="w-4 h-4"></i>
+          <span>Security &amp; Trust Log</span>
+        </button>
+        <button onclick="navigate('fleet')" data-nav="fleet" class="side-nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition">
+          <i data-lucide="cpu" class="w-4 h-4"></i>
+          <span>Fleet Nodes &amp; Telemetry</span>
+        </button>
+
+        <div class="px-3 pb-1 pt-6 text-[10px] font-semibold uppercase tracking-wider text-slate-500">Crypto Status</div>
+        <div class="mx-1 p-3 rounded-xl bg-card border border-borderMain space-y-2 text-[11px]">
+          <div class="flex items-center justify-between">
+            <span class="text-slate-400">Cipher</span>
+            <span class="font-mono text-tealAccent font-semibold">Ascon-AEAD128</span>
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="text-slate-400">Transport</span>
+            <span class="font-mono text-emeraldOk">MQTT / ESP-NOW</span>
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="text-slate-400">Database</span>
+            <span class="font-mono text-slate-200">PostGIS (Sim)</span>
+          </div>
+        </div>
+      </nav>
+
+      <!-- Bottom User Card -->
+      <div class="p-3.5 border-t border-borderMain">
+        <div class="flex items-center gap-2.5 p-2 rounded-xl bg-card border border-borderMain">
+          <div id="user-avatar" class="w-8 h-8 rounded-lg bg-tealAccent/20 text-tealAccent font-bold text-xs flex items-center justify-center">OP</div>
+          <div class="min-w-0 flex-1">
+            <div id="user-name-label" class="text-xs font-semibold text-white truncate">Demo Operator</div>
+            <div id="user-role-label" class="text-[10px] font-mono text-slate-400 truncate">Observer • Live</div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Right Content Area -->
+    <div class="flex-1 md:pl-[240px] flex flex-col min-w-0 min-h-screen">
+
+      <!-- Sticky Top Bar -->
+      <header class="sticky top-0 z-30 h-16 bg-chrome/95 backdrop-blur-md border-b border-borderMain px-4 lg:px-6 flex items-center justify-between gap-3">
+        <!-- Left Status Indicators -->
+        <div class="flex items-center gap-3 min-w-0">
+          <!-- Compact Brand Mark on Mobile -->
+          <div class="flex md:hidden items-center gap-2 shrink-0">
+            <div class="w-8 h-8 rounded-xl bg-tealAccent/15 border border-tealAccent/40 flex items-center justify-center">
+              <i data-lucide="shield-check" class="w-4 h-4 text-tealAccent"></i>
+            </div>
+            <span class="text-sm font-extrabold tracking-tight text-white">SecureCycle<span class="text-tealAccent">-Coop</span></span>
+          </div>
+
+          <div class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full bg-card border border-borderMain text-xs">
+            <span class="w-2 h-2 rounded-full bg-emeraldOk animate-pulse"></span>
+            <span class="font-medium text-slate-200">MQTT Broker: <span class="text-emeraldOk">Simulated Live</span></span>
+          </div>
+          <div class="hidden lg:flex items-center gap-2 px-3 py-1.5 rounded-full bg-card border border-borderMain text-xs font-mono text-tealAccent">
+            <i data-lucide="radio" class="w-3.5 h-3.5"></i>
+            <span>2/2 ESP32-S3 Nodes</span>
+          </div>
+        </div>
+
+        <!-- Right Quick Action Controls -->
+        <div class="flex items-center gap-2 shrink-0">
+          <button onclick="simulateHazardAlert()" class="px-3 py-1.5 rounded-lg bg-roseDanger/15 hover:bg-roseDanger/25 border border-roseDanger/40 text-roseDanger text-xs font-semibold transition flex items-center gap-1.5">
+            <i data-lucide="bell-ring" class="w-3.5 h-3.5"></i>
+            <span class="hidden sm:inline">Simulate Hazard Alert</span>
+            <span class="sm:hidden">Simulate</span>
+          </button>
+          <button onclick="exportData('csv')" class="hidden sm:flex px-3 py-1.5 rounded-lg bg-card hover:bg-cardHover border border-borderMain text-slate-200 text-xs font-medium transition items-center gap-1.5">
+            <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5 text-emeraldOk"></i>
+            Export CSV
+          </button>
+          <button onclick="exportData('json')" class="hidden sm:flex px-3 py-1.5 rounded-lg bg-card hover:bg-cardHover border border-borderMain text-slate-200 text-xs font-medium transition items-center gap-1.5">
+            <i data-lucide="file-json" class="w-3.5 h-3.5 text-amberWarn"></i>
+            Export JSON
+          </button>
+        </div>
+      </header>
+
+      <!-- Workspace Content Container (extra bottom padding on mobile for tab bar) -->
+      <main class="flex-1 p-4 lg:p-6 pb-24 md:pb-6 space-y-6 max-w-[1600px] w-full mx-auto">
+
+        <!-- ============================================================== -->
+        <!-- PAGE 1: DASHBOARD OVERVIEW                                     -->
+        <!-- ============================================================== -->
+        <section id="view-dashboard" class="app-view space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+            <div>
+              <h2 class="text-xl lg:text-2xl font-bold text-white tracking-tight">Dashboard Overview</h2>
+              <p class="text-sm text-slate-400">Real-time bicycle telemetry, verified hazard alerts, and campus segment risk.</p>
+            </div>
+            <span class="text-xs font-mono text-slate-400">Last synced: <span id="last-sync-time" class="text-tealAccent">Just now</span></span>
+          </div>
+
+          <!-- 4 KPI Cards -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+            <div class="bg-card border border-borderMain rounded-2xl p-5 flex items-start justify-between">
+              <div>
+                <p class="text-xs font-medium text-slate-400 uppercase tracking-wider">Active Nodes</p>
+                <p class="text-3xl font-extrabold font-mono text-white mt-2">2<span class="text-slate-500 text-lg font-semibold">/2</span></p>
+                <p class="text-xs text-emeraldOk mt-1.5 flex items-center gap-1"><i data-lucide="wifi" class="w-3.5 h-3.5"></i> Bike A &amp; Bike B Online</p>
+              </div>
+              <div class="w-10 h-10 rounded-xl bg-emeraldOk/15 text-emeraldOk flex items-center justify-center"><i data-lucide="radio" class="w-5 h-5"></i></div>
+            </div>
+
+            <div class="bg-card border border-borderMain rounded-2xl p-5 flex items-start justify-between">
+              <div>
+                <p class="text-xs font-medium text-slate-400 uppercase tracking-wider">Confirmed Hazards</p>
+                <p id="kpi-hazards" class="text-3xl font-extrabold font-mono text-white mt-2">12</p>
+                <p class="text-xs text-amberWarn mt-1.5 flex items-center gap-1"><i data-lucide="alert-triangle" class="w-3.5 h-3.5"></i> Across 6 campus segments</p>
+              </div>
+              <div class="w-10 h-10 rounded-xl bg-amberWarn/15 text-amberWarn flex items-center justify-center"><i data-lucide="alert-octagon" class="w-5 h-5"></i></div>
+            </div>
+
+            <div class="bg-card border border-borderMain rounded-2xl p-5 flex items-start justify-between">
+              <div>
+                <p class="text-xs font-medium text-slate-400 uppercase tracking-wider">Ascon-AEAD128 Rate</p>
+                <p id="kpi-accept-rate" class="text-3xl font-extrabold font-mono text-white mt-2">94.2<span class="text-lg text-slate-400">%</span></p>
+                <p class="text-xs text-tealAccent mt-1.5 flex items-center gap-1"><i data-lucide="shield-check" class="w-3.5 h-3.5"></i> Tag &amp; freshness verified</p>
+              </div>
+              <div class="w-10 h-10 rounded-xl bg-tealAccent/15 text-tealAccent flex items-center justify-center"><i data-lucide="shield" class="w-5 h-5"></i></div>
+            </div>
+
+            <div class="bg-card border border-borderMain rounded-2xl p-5 flex items-start justify-between">
+              <div>
+                <p class="text-xs font-medium text-slate-400 uppercase tracking-wider">Avg Inference Latency</p>
+                <p class="text-3xl font-extrabold font-mono text-white mt-2">38<span class="text-lg text-slate-400"> ms</span></p>
+                <p class="text-xs text-emeraldOk mt-1.5 flex items-center gap-1"><i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i> Within 50 ms budget</p>
+              </div>
+              <div class="w-10 h-10 rounded-xl bg-sky-500/15 text-sky-400 flex items-center justify-center"><i data-lucide="cpu" class="w-5 h-5"></i></div>
+            </div>
+          </div>
+
+          <!-- 2-Column Main Grid: Mini Map (wider) + Live Hazard Feed -->
+          <div class="grid grid-cols-1 xl:grid-cols-12 gap-5">
+            <!-- Left: Mini Interactive Campus Risk Map -->
+            <div class="xl:col-span-7 bg-card border border-borderMain rounded-2xl overflow-hidden flex flex-col">
+              <div class="px-5 py-3.5 border-b border-borderMain flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                  <i data-lucide="map" class="w-4 h-4 text-tealAccent"></i>
+                  <h3 class="text-sm font-bold text-white">Campus Risk Map Preview</h3>
+                </div>
+                <button onclick="navigate('map')" class="text-xs font-semibold text-tealAccent hover:underline flex items-center gap-1">
+                  Open Full Map <i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+              <div class="relative flex-1 bg-[#08101E] min-h-[290px] p-2">
+                <svg id="mini-map-svg" viewBox="0 0 640 310" class="w-full h-full select-none">
+                  <!-- Subtle grid -->
+                  <path d="M0 50 H640 M0 110 H640 M0 170 H640 M0 230 H640 M0 290 H640 M80 0 V310 M160 0 V310 M240 0 V310 M320 0 V310 M400 0 V310 M480 0 V310 M560 0 V310" stroke="#132035" stroke-width="1"/>
+                  <!-- Campus Landmark Blocks -->
+                  <rect x="65" y="60" width="90" height="46" rx="6" fill="#0E192D" stroke="#1E293B"/>
+                  <text x="110" y="87" fill="#64748B" font-size="11" text-anchor="middle" font-family="Inter">Library</text>
+                  <rect x="260" y="145" width="110" height="52" rx="6" fill="#0E192D" stroke="#1E293B"/>
+                  <text x="315" y="175" fill="#64748B" font-size="11" text-anchor="middle" font-family="Inter">SZ / Eng. Block</text>
+                  <rect x="445" y="52" width="115" height="44" rx="6" fill="#0E192D" stroke="#1E293B"/>
+                  <text x="502" y="78" fill="#64748B" font-size="11" text-anchor="middle" font-family="Inter">Cultural Ctr</text>
+                  <rect x="435" y="210" width="105" height="46" rx="6" fill="#0E192D" stroke="#1E293B"/>
+                  <text x="487" y="237" fill="#64748B" font-size="11" text-anchor="middle" font-family="Inter">Dormitories</text>
+
+                  <!-- Road Segments -->
+                  <!-- Low Risk (Emerald / Teal) -->
+                  <path d="M55 135 L185 135 L205 225 L385 245 L565 185" fill="none" stroke="#10B981" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+                  <!-- Moderate Risk (Amber) -->
+                  <path d="M365 118 L575 112" fill="none" stroke="#F59E0B" stroke-width="7" stroke-linecap="round"/>
+                  <!-- High Risk (Rose) -->
+                  <path d="M185 135 L365 118" fill="none" stroke="#F43F5E" stroke-width="7" stroke-linecap="round"/>
+                  <!-- Low Coverage (Dashed Grey) -->
+                  <path d="M55 135 L48 250 L195 275" fill="none" stroke="#64748B" stroke-width="5" stroke-dasharray="9 7" stroke-linecap="round"/>
+
+                  <!-- Dynamic Hazard Pins Group -->
+                  <g id="mini-map-pins"></g>
+
+                  <!-- Active Nodes -->
+                  <circle cx="185" cy="135" r="7" fill="#14B8A6" stroke="#FFFFFF" stroke-width="2"/>
+                  <text x="185" y="160" fill="#14B8A6" font-size="10" font-weight="bold" text-anchor="middle" font-family="JetBrains Mono">BIKE-A</text>
+                  <circle cx="565" cy="112" r="7" fill="#38BDF8" stroke="#FFFFFF" stroke-width="2"/>
+                  <text x="565" y="135" fill="#38BDF8" font-size="10" font-weight="bold" text-anchor="middle" font-family="JetBrains Mono">BIKE-B</text>
+                </svg>
+                <!-- Legend -->
+                <div class="absolute bottom-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2 px-3.5 py-2 rounded-xl bg-chrome/90 backdrop-blur border border-borderMain text-[11px] text-slate-300">
+                  <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emeraldOk"></span>Low Risk</span>
+                  <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amberWarn"></span>Moderate</span>
+                  <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-roseDanger"></span>High Risk</span>
+                  <span class="flex items-center gap-1.5"><span class="w-2.5 h-0.5 bg-slate-500"></span>Low Coverage</span>
+                  <span class="text-slate-400 font-mono text-[10px]">Click any pin to inspect</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right: Live Hazard Feed -->
+            <div class="xl:col-span-5 bg-card border border-borderMain rounded-2xl flex flex-col max-h-[380px]">
+              <div class="px-5 py-3.5 border-b border-borderMain flex items-center justify-between shrink-0">
+                <div class="flex items-center gap-2">
+                  <span class="w-2 h-2 rounded-full bg-roseDanger animate-pulse"></span>
+                  <h3 class="text-sm font-bold text-white">Live Hazard Feed</h3>
+                </div>
+                <button onclick="navigate('map')" class="text-xs font-semibold text-tealAccent hover:underline">Jump to Map</button>
+              </div>
+              <div id="live-hazard-feed" class="p-3.5 space-y-2.5 overflow-y-auto flex-1">
+                <!-- Rendered via JS -->
+              </div>
+            </div>
+          </div>
+
+          <!-- Bottom Row: Compact Node Telemetry Bars + Recent Security Snippet -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <!-- Bike A & B Telemetry -->
+            <div class="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div class="bg-card border border-borderMain rounded-2xl p-4 space-y-3">
+                <div class="flex items-center justify-between">
+                  <div class="flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-tealAccent"></span>
+                    <h4 class="text-sm font-bold text-white">Bicycle A</h4>
+                    <span class="text-[10px] font-mono text-slate-400">BIKE-A</span>
+                  </div>
+                  <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-emeraldOk/15 text-emeraldOk">GPS 3D Fix</span>
+                </div>
+                <div class="space-y-2 text-xs">
+                  <div>
+                    <div class="flex justify-between mb-1"><span class="text-slate-400">Battery (INA219)</span><span class="font-mono text-emeraldOk">84% • 4.08V</span></div>
+                    <div class="h-1.5 rounded-full bg-chrome overflow-hidden"><div class="h-full bg-emeraldOk w-[84%]"></div></div>
+                  </div>
+                  <div class="grid grid-cols-2 gap-2 pt-1 font-mono text-[11px]">
+                    <div class="bg-chrome rounded-lg p-2 border border-borderMain"><span class="text-slate-500 block text-[10px]">Speed</span><span class="text-white font-semibold">18.4 km/h</span></div>
+                    <div class="bg-chrome rounded-lg p-2 border border-borderMain"><span class="text-slate-500 block text-[10px]">Camera Trigger</span><span class="text-amberWarn font-semibold">Armed (Event)</span></div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="bg-card border border-borderMain rounded-2xl p-4 space-y-3">
+                <div class="flex items-center justify-between">
+                  <div class="flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-sky-400"></span>
+                    <h4 class="text-sm font-bold text-white">Bicycle B</h4>
+                    <span class="text-[10px] font-mono text-slate-400">BIKE-B</span>
+                  </div>
+                  <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-emeraldOk/15 text-emeraldOk">GPS 3D Fix</span>
+                </div>
+                <div class="space-y-2 text-xs">
+                  <div>
+                    <div class="flex justify-between mb-1"><span class="text-slate-400">Battery (INA219)</span><span class="font-mono text-tealAccent">76% • 3.94V</span></div>
+                    <div class="h-1.5 rounded-full bg-chrome overflow-hidden"><div class="h-full bg-tealAccent w-[76%]"></div></div>
+                  </div>
+                  <div class="grid grid-cols-2 gap-2 pt-1 font-mono text-[11px]">
+                    <div class="bg-chrome rounded-lg p-2 border border-borderMain"><span class="text-slate-500 block text-[10px]">Speed</span><span class="text-white font-semibold">16.1 km/h</span></div>
+                    <div class="bg-chrome rounded-lg p-2 border border-borderMain"><span class="text-slate-500 block text-[10px]">Camera Trigger</span><span class="text-slate-300 font-semibold">Idle / Standby</span></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Recent Security Verification Snippet -->
+            <div class="lg:col-span-5 bg-card border border-borderMain rounded-2xl p-4 flex flex-col justify-between">
+              <div class="flex items-center justify-between mb-3">
+                <h4 class="text-sm font-bold text-white flex items-center gap-2"><i data-lucide="shield-check" class="w-4 h-4 text-tealAccent"></i> Recent Verification Activity</h4>
+                <button onclick="navigate('security')" class="text-xs text-tealAccent font-semibold hover:underline">View Log</button>
+              </div>
+              <div id="dashboard-sec-snippet" class="space-y-2">
+                <!-- Rendered via JS -->
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============================================================== -->
+        <!-- PAGE 2: CAMPUS RISK MAP & ROUTE COMPARISON                     -->
+        <!-- ============================================================== -->
+        <section id="view-map" class="app-view hidden space-y-5">
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-xl lg:text-2xl font-bold text-white tracking-tight">Campus Risk Map &amp; Route Comparison</h2>
+              <p class="text-sm text-slate-400">Toggle map layers and click any hazard pin to inspect cryptographic verification details.</p>
+            </div>
+            <!-- Layer Toggle Pills -->
+            <div class="flex flex-wrap items-center gap-2">
+              <button onclick="toggleMapLayer('segments', this)" data-active="true" class="map-toggle px-3 py-1.5 rounded-lg text-xs font-semibold bg-tealAccent text-slate-950 transition">Risk Segments</button>
+              <button onclick="toggleMapLayer('pins', this)" data-active="true" class="map-toggle px-3 py-1.5 rounded-lg text-xs font-semibold bg-tealAccent text-slate-950 transition">Hazard Pins</button>
+              <button onclick="toggleMapLayer('coverage', this)" data-active="true" class="map-toggle px-3 py-1.5 rounded-lg text-xs font-semibold bg-tealAccent text-slate-950 transition">Coverage Gaps</button>
+              <button onclick="toggleMapLayer('routes', this)" data-active="true" class="map-toggle px-3 py-1.5 rounded-lg text-xs font-semibold bg-tealAccent text-slate-950 transition">Route Traces</button>
+            </div>
+          </div>
+
+          <!-- Full Map + Right Inspector Drawer -->
+          <div class="grid grid-cols-1 xl:grid-cols-12 gap-5">
+            <!-- Map Canvas -->
+            <div class="xl:col-span-8 bg-[#08101E] border border-borderMain rounded-2xl overflow-hidden shadow-lg relative">
+              <svg id="full-map-svg" viewBox="0 0 800 420" class="w-full h-[420px] select-none">
+                <!-- Background grid -->
+                <path d="M0 60 H800 M0 120 H800 M0 180 H800 M0 240 H800 M0 300 H800 M0 360 H800 M100 0 V420 M200 0 V420 M300 0 V420 M400 0 V420 M500 0 V420 M600 0 V420 M700 0 V420" stroke="#132035" stroke-width="1"/>
+                <!-- Buildings -->
+                <rect x="75" y="70" width="120" height="60" rx="8" fill="#0E192D" stroke="#1E293B"/>
+                <text x="135" y="105" fill="#64748B" font-size="13" text-anchor="middle" font-family="Inter">Library</text>
+                <rect x="330" y="185" width="140" height="68" rx="8" fill="#0E192D" stroke="#1E293B"/>
+                <text x="400" y="224" fill="#64748B" font-size="13" text-anchor="middle" font-family="Inter">SZ / Engineering</text>
+                <rect x="570" y="65" width="145" height="58" rx="8" fill="#0E192D" stroke="#1E293B"/>
+                <text x="642" y="99" fill="#64748B" font-size="13" text-anchor="middle" font-family="Inter">Cultural Center</text>
+                <rect x="550" y="285" width="135" height="62" rx="8" fill="#0E192D" stroke="#1E293B"/>
+                <text x="617" y="320" fill="#64748B" font-size="13" text-anchor="middle" font-family="Inter">Dormitories</text>
+
+                <!-- Layer: Coverage Gaps -->
+                <g id="full-layer-coverage">
+                  <path d="M68 175 L58 325 L245 368" fill="none" stroke="#64748B" stroke-width="7" stroke-dasharray="11 8" stroke-linecap="round"/>
+                  <text x="128" y="382" fill="#94A3B8" font-size="11" font-family="JetBrains Mono">Low Coverage Segment</text>
+                </g>
+
+                <!-- Layer: Risk Segments -->
+                <g id="full-layer-segments">
+                  <path d="M68 175 L235 170" fill="none" stroke="#10B981" stroke-width="8" stroke-linecap="round"/>
+                  <path d="M235 170 L465 148" fill="none" stroke="#F43F5E" stroke-width="8" stroke-linecap="round"/>
+                  <path d="M465 148 L725 142" fill="none" stroke="#F59E0B" stroke-width="8" stroke-linecap="round"/>
+                  <path d="M235 170 L260 315 L505 335 L710 235 L725 142" fill="none" stroke="#10B981" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+                </g>
+
+                <!-- Layer: Route Traces -->
+                <g id="full-layer-routes">
+                  <path id="full-route-fastest" d="M68 175 L235 170 L465 148 L725 142" fill="none" stroke="#F43F5E" stroke-width="4" stroke-dasharray="6 5" opacity="0.9"/>
+                  <path id="full-route-safest" d="M68 175 L235 170 L260 315 L505 335 L710 235 L725 142" fill="none" stroke="#14B8A6" stroke-width="4" opacity="0.95"/>
+                </g>
+
+                <!-- Layer: Hazard Pins (Populated dynamically) -->
+                <g id="full-layer-pins"></g>
+
+                <!-- Start / End Bike Markers -->
+                <circle cx="68" cy="175" r="9" fill="#14B8A6" stroke="#FFFFFF" stroke-width="2.5"/>
+                <text x="68" y="156" fill="#14B8A6" font-size="11" font-weight="bold" text-anchor="middle" font-family="JetBrains Mono">START (BIKE-A)</text>
+                <circle cx="725" cy="142" r="9" fill="#38BDF8" stroke="#FFFFFF" stroke-width="2.5"/>
+                <text x="725" y="124" fill="#38BDF8" font-size="11" font-weight="bold" text-anchor="middle" font-family="JetBrains Mono">END (BIKE-B)</text>
+              </svg>
+            </div>
+
+            <!-- Right-Hand Detail Drawer / Inspector Panel (Desktop) -->
+            <div class="hidden md:flex xl:col-span-4 bg-card border border-borderMain rounded-2xl p-5 flex-col justify-between">
+              <div id="hazard-inspector">
+                <!-- Populated dynamically on pin click -->
+              </div>
+              <div class="mt-5 pt-4 border-t border-borderMain flex items-center justify-between text-[11px] font-mono text-slate-400">
+                <span>Source: PostGIS Segments</span>
+                <span class="text-tealAccent">Ascon Verified</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Route Comparison Cards -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div onclick="selectRoute('fastest')" class="cursor-pointer bg-card hover:bg-cardHover border border-roseDanger/40 rounded-2xl p-5 transition">
+              <div class="flex items-center justify-between mb-3">
+                <div class="flex items-center gap-2.5">
+                  <div class="w-9 h-9 rounded-xl bg-roseDanger/15 text-roseDanger flex items-center justify-center"><i data-lucide="zap" class="w-5 h-5"></i></div>
+                  <div>
+                    <h4 class="text-sm font-bold text-white">Fastest Route (Direct)</h4>
+                    <p class="text-[11px] text-slate-400">Library → Main Blvd → Cultural Center</p>
+                  </div>
+                </div>
+                <span class="text-xs font-mono font-bold px-2.5 py-1 rounded-lg bg-roseDanger/15 text-roseDanger">Risk: 7.4/10</span>
+              </div>
+              <div class="grid grid-cols-4 gap-2 text-center font-mono text-xs pt-2 border-t border-borderMain">
+                <div><span class="text-slate-500 text-[10px] block">Distance</span><span class="text-white font-bold">1.12 km</span></div>
+                <div><span class="text-slate-500 text-[10px] block">Est. Time</span><span class="text-white font-bold">4 min</span></div>
+                <div><span class="text-slate-500 text-[10px] block">Hazards</span><span class="text-roseDanger font-bold">3 events</span></div>
+                <div><span class="text-slate-500 text-[10px] block">Coverage</span><span class="text-emeraldOk font-bold">96%</span></div>
+              </div>
+            </div>
+
+            <div onclick="selectRoute('safest')" class="cursor-pointer bg-card hover:bg-cardHover border border-emeraldOk/50 rounded-2xl p-5 transition">
+              <div class="flex items-center justify-between mb-3">
+                <div class="flex items-center gap-2.5">
+                  <div class="w-9 h-9 rounded-xl bg-emeraldOk/15 text-emeraldOk flex items-center justify-center"><i data-lucide="shield-check" class="w-5 h-5"></i></div>
+                  <div>
+                    <h4 class="text-sm font-bold text-white">Safest Route (Recommended)</h4>
+                    <p class="text-[11px] text-slate-400">Library → Dorm Loop → Cultural Center</p>
+                  </div>
+                </div>
+                <span class="text-xs font-mono font-bold px-2.5 py-1 rounded-lg bg-emeraldOk/15 text-emeraldOk">Risk: 1.8/10</span>
+              </div>
+              <div class="grid grid-cols-4 gap-2 text-center font-mono text-xs pt-2 border-t border-borderMain">
+                <div><span class="text-slate-500 text-[10px] block">Distance</span><span class="text-white font-bold">1.38 km</span></div>
+                <div><span class="text-slate-500 text-[10px] block">Est. Time</span><span class="text-white font-bold">5 min</span></div>
+                <div><span class="text-slate-500 text-[10px] block">Hazards</span><span class="text-emeraldOk font-bold">0 severe</span></div>
+                <div><span class="text-slate-500 text-[10px] block">Coverage</span><span class="text-tealAccent font-bold">88%</span></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============================================================== -->
+        <!-- PAGE 3: SECURITY & TRUST LOG                                   -->
+        <!-- ============================================================== -->
+        <section id="view-security" class="app-view hidden space-y-5">
+          <div>
+            <h2 class="text-xl lg:text-2xl font-bold text-white tracking-tight">Security &amp; Trust Log</h2>
+            <p class="text-sm text-slate-400">Audit Ascon-AEAD128 tag checks, freshness/replay gates, GPS plausibility, and sender trust scoring.</p>
+          </div>
+
+          <!-- Summary Row with Donut Chart -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <div class="lg:col-span-4 bg-card border border-borderMain rounded-2xl p-5 flex items-center gap-5">
+              <div class="relative w-24 h-24 shrink-0">
+                <svg viewBox="0 0 36 36" class="w-full h-full -rotate-90">
+                  <circle cx="18" cy="18" r="15.915" fill="none" stroke="#1E293B" stroke-width="3.6"/>
+                  <circle cx="18" cy="18" r="15.915" fill="none" stroke="#10B981" stroke-width="3.6" stroke-dasharray="84 16"/>
+                  <circle cx="18" cy="18" r="15.915" fill="none" stroke="#F59E0B" stroke-width="3.6" stroke-dasharray="8 92" stroke-dashoffset="-84"/>
+                  <circle cx="18" cy="18" r="15.915" fill="none" stroke="#F43F5E" stroke-width="3.6" stroke-dasharray="8 92" stroke-dashoffset="-92"/>
+                </svg>
+                <div class="absolute inset-0 flex flex-col items-center justify-center">
+                  <span id="sec-donut-pct" class="text-sm font-extrabold font-mono text-white">94.2%</span>
+                  <span class="text-[9px] text-slate-400">Accepted</span>
+                </div>
+              </div>
+              <div class="space-y-1">
+                <div class="text-sm font-bold text-white">Acceptance Ratio</div>
+                <p class="text-xs text-slate-400">Live verification outcomes across cooperative hazard packets.</p>
+              </div>
+            </div>
+
+            <div class="lg:col-span-8 grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div class="bg-card border border-borderMain rounded-2xl p-4">
+                <span class="text-xs text-emeraldOk font-medium">Accepted</span>
+                <div id="sec-count-accepted" class="text-2xl font-extrabold font-mono text-white mt-2">148</div>
+                <span class="text-[10px] text-slate-500">Added to risk map</span>
+              </div>
+              <div class="bg-card border border-borderMain rounded-2xl p-4">
+                <span class="text-xs text-amberWarn font-medium">Down-Weighted</span>
+                <div id="sec-count-downweighted" class="text-2xl font-extrabold font-mono text-white mt-2">5</div>
+                <span class="text-[10px] text-slate-500">Low trust / conf</span>
+              </div>
+              <div class="bg-card border border-borderMain rounded-2xl p-4">
+                <span class="text-xs text-roseDanger font-medium">Invalid Tag</span>
+                <div id="sec-count-invalid" class="text-2xl font-extrabold font-mono text-white mt-2">2</div>
+                <span class="text-[10px] text-slate-500">Auth failed</span>
+              </div>
+              <div class="bg-card border border-borderMain rounded-2xl p-4">
+                <span class="text-xs text-roseDanger font-medium">Replay / Stale</span>
+                <div id="sec-count-replay" class="text-2xl font-extrabold font-mono text-white mt-2">2</div>
+                <span class="text-[10px] text-slate-500">Counter blocked</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Filter Bar & Search -->
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-2">
+              <button onclick="setSecurityFilter('All', this)" class="sec-pill px-3.5 py-1.5 rounded-full text-xs font-semibold bg-tealAccent text-slate-950 transition">All</button>
+              <button onclick="setSecurityFilter('Accept', this)" class="sec-pill px-3.5 py-1.5 rounded-full text-xs font-semibold bg-card border border-borderMain text-slate-300 hover:text-white transition">Accepted</button>
+              <button onclick="setSecurityFilter('Down-Weight', this)" class="sec-pill px-3.5 py-1.5 rounded-full text-xs font-semibold bg-card border border-borderMain text-slate-300 hover:text-white transition">Down-Weighted</button>
+              <button onclick="setSecurityFilter('Reject', this)" class="sec-pill px-3.5 py-1.5 rounded-full text-xs font-semibold bg-card border border-borderMain text-slate-300 hover:text-white transition">Rejected</button>
+            </div>
+            <div class="relative w-full sm:w-64">
+              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+              <input id="sec-search" type="text" oninput="renderSecurityTable()" placeholder="Search pseudo ID or nonce..."
+                class="w-full pl-9 pr-3 py-1.5 rounded-xl bg-card border border-borderMain text-xs text-white placeholder-slate-500 focus:outline-none focus:border-tealAccent" />
+            </div>
+          </div>
+
+          <!-- Verification Table -->
+          <div class="bg-card border border-borderMain rounded-2xl overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="border-b border-borderMain bg-chrome/70 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                    <th class="px-4 py-3">Timestamp</th>
+                    <th class="px-4 py-3">Pseudo ID</th>
+                    <th class="px-4 py-3">Counter</th>
+                    <th class="px-4 py-3">Nonce</th>
+                    <th class="px-4 py-3">Tag Check</th>
+                    <th class="px-4 py-3">Freshness / Replay</th>
+                    <th class="px-4 py-3">GPS Plausibility</th>
+                    <th class="px-4 py-3">Trust Weight</th>
+                    <th class="px-4 py-3">Action</th>
+                  </tr>
+                </thead>
+                <tbody id="security-table-body" class="divide-y divide-borderMain text-xs font-mono">
+                  <!-- Populated via JS -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============================================================== -->
+        <!-- PAGE 4: FLEET NODES & TELEMETRY                                -->
+        <!-- ============================================================== -->
+        <section id="view-fleet" class="app-view hidden space-y-6">
+          <div>
+            <h2 class="text-xl lg:text-2xl font-bold text-white tracking-tight">Fleet Nodes &amp; Hardware Telemetry</h2>
+            <p class="text-sm text-slate-400">Monitor ESP32-S3 subsystems, run local alert diagnostics, and export evaluation datasets.</p>
+          </div>
+
+          <!-- Two Detailed Hardware Health Cards -->
+          <div class="grid grid-cols-1 xl:grid-cols-2 gap-5">
+            <!-- Bicycle A -->
+            <div class="bg-card border border-borderMain rounded-2xl p-6 space-y-5">
+              <div class="flex items-start justify-between">
+                <div class="flex items-center gap-3">
+                  <div class="w-11 h-11 rounded-2xl bg-tealAccent/15 border border-tealAccent/40 text-tealAccent flex items-center justify-center"><i data-lucide="bike" class="w-6 h-6"></i></div>
+                  <div>
+                    <h3 class="text-lg font-bold text-white">Bicycle A <span class="text-xs font-mono text-tealAccent ml-1">BIKE-A-ESP32</span></h3>
+                    <p class="text-xs font-mono text-emeraldOk">Online • ESP-NOW + Wi-Fi MQTT</p>
+                  </div>
+                </div>
+                <span class="px-2.5 py-1 rounded-lg bg-emeraldOk/15 text-emeraldOk text-xs font-mono font-bold">4.08V • 182mA</span>
+              </div>
+
+              <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-xs font-mono">
+                <div class="bg-chrome border border-borderMain rounded-xl p-3"><span class="text-[10px] text-slate-500 block">MCU (ESP32-S3)</span><span class="text-emeraldOk font-bold">RAM 41%</span></div>
+                <div class="bg-chrome border border-borderMain rounded-xl p-3"><span class="text-[10px] text-slate-500 block">MPU6050 IMU</span><span class="text-emeraldOk font-bold">100 Hz OK</span></div>
+                <div class="bg-chrome border border-borderMain rounded-xl p-3"><span class="text-[10px] text-slate-500 block">Hall Speed</span><span class="text-tealAccent font-bold">18.4 km/h</span></div>
+                <div class="bg-chrome border border-borderMain rounded-xl p-3"><span class="text-[10px] text-slate-500 block">NEO-6M GPS</span><span class="text-emeraldOk font-bold">3D Fix (8 sat)</span></div>
+                <div class="bg-chrome border border-borderMain rounded-xl p-3"><span class="text-[10px] text-slate-500 block">OV2640 Camera</span><span class="text-amberWarn font-bold">Event-Armed</span></div>
+                <div class="bg-chrome border border-borderMain rounded-xl p-3"><span class="text-[10px] text-slate-500 block">microSD Buffer</span><span class="text-slate-200 font-bold">0 Pending</span></div>
+              </div>
+
+              <div class="flex flex-wrap gap-2.5 pt-2 border-t border-borderMain">
+                <button onclick="showToast('Buzzer test pulse sent to Bicycle A (GPIO PWM).', 'success')" class="px-3.5 py-2 rounded-xl bg-chrome hover:bg-cardHover border border-borderMain text-xs font-semibold text-tealAccent transition flex items-center gap-1.5">
+                  <i data-lucide="volume-2" class="w-4 h-4"></i> Trigger Buzzer Test
+                </button>
+                <button onclick="toggleLed('A', this)" class="px-3.5 py-2 rounded-xl bg-chrome hover:bg-cardHover border border-borderMain text-xs font-semibold text-amberWarn transition flex items-center gap-1.5">
+                  <i data-lucide="lightbulb" class="w-4 h-4"></i> Toggle LED Warning
+                </button>
+                <button onclick="showToast('Bicycle A offline microSD buffer synced (0 packets queued).', 'info')" class="px-3.5 py-2 rounded-xl bg-chrome hover:bg-cardHover border border-borderMain text-xs font-semibold text-slate-200 transition flex items-center gap-1.5">
+                  <i data-lucide="refresh-cw" class="w-4 h-4"></i> Simulate Offline Buffer Sync
+                </button>
+              </div>
+            </div>
+
+            <!-- Bicycle B -->
+            <div class="bg-card border border-borderMain rounded-2xl p-6 space-y-5">
+              <div class="flex items-start justify-between">
+                <div class="flex items-center gap-3">
+                  <div class="w-11 h-11 rounded-2xl bg-sky-500/15 border border-sky-500/40 text-sky-400 flex items-center justify-center"><i data-lucide="bike" class="w-6 h-6"></i></div>
+                  <div>
+                    <h3 class="text-lg font-bold text-white">Bicycle B <span class="text-xs font-mono text-sky-400 ml-1">BIKE-B-ESP32</span></h3>
+                    <p class="text-xs font-mono text-emeraldOk">Online • ESP-NOW Relay</p>
+                  </div>
+                </div>
+                <span class="px-2.5 py-1 rounded-lg bg-tealAccent/15 text-tealAccent text-xs font-mono font-bold">3.94V • 168mA</span>
+              </div>
+
+              <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-xs font-mono">
+                <div class="bg-chrome border border-borderMain rounded-xl p-3"><span class="text-[10px] text-slate-500 block">MCU (ESP32-S3)</span><span class="text-emeraldOk font-bold">RAM 44%</span></div>
+                <div class="bg-chrome border border-borderMain rounded-xl p-3"><span class="text-[10px] text-slate-500 block">MPU6050 IMU</span><span class="text-emeraldOk font-bold">100 Hz OK</span></div>
+                <div class="bg-chrome border border-borderMain rounded-xl p-3"><span class="text-[10px] text-slate-500 block">Hall Speed</span><span class="text-sky-400 font-bold">16.1 km/h</span></div>
+                <div class="bg-chrome border border-borderMain rounded-xl p-3"><span class="text-[10px] text-slate-500 block">NEO-6M GPS</span><span class="text-emeraldOk font-bold">3D Fix (7 sat)</span></div>
+                <div class="bg-chrome border border-borderMain rounded-xl p-3"><span class="text-[10px] text-slate-500 block">OV2640 Camera</span><span class="text-slate-300 font-bold">Idle / Standby</span></div>
+                <div class="bg-chrome border border-borderMain rounded-xl p-3"><span class="text-[10px] text-slate-500 block">microSD Buffer</span><span class="text-amberWarn font-bold">3 Buffered</span></div>
+              </div>
+
+              <div class="flex flex-wrap gap-2.5 pt-2 border-t border-borderMain">
+                <button onclick="showToast('Buzzer test pulse sent to Bicycle B (GPIO PWM).', 'success')" class="px-3.5 py-2 rounded-xl bg-chrome hover:bg-cardHover border border-borderMain text-xs font-semibold text-sky-400 transition flex items-center gap-1.5">
+                  <i data-lucide="volume-2" class="w-4 h-4"></i> Trigger Buzzer Test
+                </button>
+                <button onclick="toggleLed('B', this)" class="px-3.5 py-2 rounded-xl bg-chrome hover:bg-cardHover border border-borderMain text-xs font-semibold text-amberWarn transition flex items-center gap-1.5">
+                  <i data-lucide="lightbulb" class="w-4 h-4"></i> Toggle LED Warning
+                </button>
+                <button onclick="showToast('Synced 3 buffered reports from Bicycle B microSD!', 'success')" class="px-3.5 py-2 rounded-xl bg-chrome hover:bg-cardHover border border-borderMain text-xs font-semibold text-slate-200 transition flex items-center gap-1.5">
+                  <i data-lucide="refresh-cw" class="w-4 h-4"></i> Simulate Offline Buffer Sync
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Evaluation Export Card -->
+          <div class="bg-card border border-borderMain rounded-2xl p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+              <h3 class="text-base font-bold text-white flex items-center gap-2">
+                <i data-lucide="database" class="w-5 h-5 text-tealAccent"></i>
+                Evaluation Data Export
+              </h3>
+              <p class="text-sm text-slate-400 mt-1">Export the live validated hazard dataset and Ascon-AEAD128 security verification log for analysis.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-3 shrink-0">
+              <button onclick="exportData('csv')" class="px-5 py-2.5 rounded-xl bg-emeraldOk/15 hover:bg-emeraldOk/25 border border-emeraldOk/40 text-emeraldOk font-bold text-sm transition flex items-center gap-2">
+                <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Download CSV
+              </button>
+              <button onclick="exportData('json')" class="px-5 py-2.5 rounded-xl bg-amberWarn/15 hover:bg-amberWarn/25 border border-amberWarn/40 text-amberWarn font-bold text-sm transition flex items-center gap-2">
+                <i data-lucide="file-json" class="w-4 h-4"></i> Download JSON
+              </button>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- ====================================================================== -->
+  <!-- 3. MOBILE BOTTOM TAB BAR (<=768px)                                     -->
+  <!-- ====================================================================== -->
+  <nav id="mobile-bottom-nav" class="md:hidden fixed bottom-0 left-0 right-0 h-16 bg-chrome/95 backdrop-blur-lg border-t border-borderMain px-2 flex items-center justify-around z-40">
+    <button onclick="navigate('dashboard')" data-nav="dashboard" class="mobile-nav-btn flex flex-col items-center justify-center gap-1 w-16 py-1.5 rounded-xl text-tealAccent transition">
+      <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+      <span class="text-[10px] font-semibold">Dashboard</span>
+    </button>
+    <button onclick="navigate('map')" data-nav="map" class="mobile-nav-btn flex flex-col items-center justify-center gap-1 w-16 py-1.5 rounded-xl text-slate-400 transition">
+      <i data-lucide="map-pinned" class="w-5 h-5"></i>
+      <span class="text-[10px] font-semibold">Map</span>
+    </button>
+    <button onclick="navigate('security')" data-nav="security" class="mobile-nav-btn flex flex-col items-center justify-center gap-1 w-16 py-1.5 rounded-xl text-slate-400 transition">
+      <i data-lucide="shield-alert" class="w-5 h-5"></i>
+      <span class="text-[10px] font-semibold">Security</span>
+    </button>
+    <button onclick="navigate('fleet')" data-nav="fleet" class="mobile-nav-btn flex flex-col items-center justify-center gap-1 w-16 py-1.5 rounded-xl text-slate-400 transition">
+      <i data-lucide="cpu" class="w-5 h-5"></i>
+      <span class="text-[10px] font-semibold">Nodes</span>
+    </button>
+  </nav>
+
+  <!-- ====================================================================== -->
+  <!-- 4. MOBILE SLIDE-UP BOTTOM SHEET FOR MAP PIN DETAILS (<=768px)          -->
+  <!-- ====================================================================== -->
+  <div id="mobile-sheet-backdrop" onclick="closeMobileSheet()" class="hidden md:hidden fixed inset-0 bg-black/60 backdrop-blur-[2px] z-50"></div>
+  <div id="mobile-hazard-sheet" class="hidden md:hidden fixed bottom-0 left-0 right-0 z-[60] bg-card border-t border-tealAccent/40 rounded-t-3xl p-5 pb-8 shadow-2xl max-h-[82vh] overflow-y-auto sheet-enter">
+    <div class="w-10 h-1 bg-slate-600 rounded-full mx-auto mb-4"></div>
+    <div class="flex items-center justify-between mb-3">
+      <span class="text-xs font-semibold uppercase tracking-wider text-tealAccent">Hazard Inspector</span>
+      <button onclick="closeMobileSheet()" class="p-1.5 rounded-lg bg-chrome border border-borderMain text-slate-300" aria-label="Close sheet">
+        <i data-lucide="x" class="w-4 h-4"></i>
+      </button>
+    </div>
+    <div id="mobile-sheet-body">
+      <!-- Populated dynamically on pin click -->
+    </div>
+  </div>
+
+  <!-- ====================================================================== -->
+  <!-- APPLICATION STATE & INTERACTION SCRIPT                                 -->
+  <!-- ====================================================================== -->
+  <script>
+    // ---- Seed Data ----
+    const hazards = [
+      {
+        id: 'HZ-101',
+        type: 'Pothole',
+        severity: 'High',
+        confidence: 0.94,
+        trust: 0.91,
+        ascon: 'Valid Tag',
+        timestamp: '19:01:42',
+        coords: '35.24982, 33.02214',
+        camera: 'Confirmed',
+        xMini: 265, yMini: 127,
+        xFull: 342, yFull: 159,
+        location: 'Main Blvd • Seg #14',
+        note: 'High vertical acceleration spike verified by selective OV2640 frame.'
+      },
+      {
+        id: 'HZ-102',
+        type: 'Rough Road',
+        severity: 'Moderate',
+        confidence: 0.86,
+        trust: 0.88,
+        ascon: 'Valid Tag',
+        timestamp: '18:54:18',
+        coords: '35.25041, 33.02488',
+        camera: 'Uncertain',
+        xMini: 465, yMini: 115,
+        xFull: 585, yFull: 145,
+        location: 'Cultural Ctr Rd • Seg #22',
+        note: 'Sustained vibration over 2 consecutive inertial windows; low-light shadow in camera frame.'
+      },
+      {
+        id: 'HZ-103',
+        type: 'Harsh Braking',
+        severity: 'Moderate',
+        confidence: 0.81,
+        trust: 0.84,
+        ascon: 'Valid Tag',
+        timestamp: '18:47:05',
+        coords: '35.24812, 33.02190',
+        camera: 'Not Triggered',
+        xMini: 205, yMini: 225,
+        xFull: 260, yFull: 315,
+        location: 'SZ / Eng Junction • Seg #09',
+        note: 'Rapid Hall-effect deceleration coupled with negative IMU X-axis impulse.'
+      },
+      {
+        id: 'HZ-104',
+        type: 'Fall-like Event',
+        severity: 'High',
+        confidence: 0.61,
+        trust: 0.44,
+        ascon: 'Valid Tag',
+        timestamp: '18:33:50',
+        coords: '35.24765, 33.02530',
+        camera: 'Not Triggered',
+        xMini: 385, yMini: 245,
+        xFull: 505, yFull: 335,
+        location: 'Dormitory Loop • Seg #31',
+        note: 'Authenticated packet, but low confidence; down-weighted pending corroboration.'
+      }
+    ];
+
+    const securityLogs = [
+      { timestamp: '19:01:42', pseudoId: 'pseudo-A7F3', counter: 1042, nonce: '0x9A3F..C1', tagCheck: 'Pass', freshness: 'Fresh', gps: 'Plausible', trust: 0.91, action: 'Accept' },
+      { timestamp: '18:59:11', pseudoId: 'pseudo-B12C', counter: 819,  nonce: '0x4E10..88', tagCheck: 'Pass', freshness: 'Replay', gps: 'Skipped', trust: 0.00, action: 'Reject' },
+      { timestamp: '18:54:18', pseudoId: 'pseudo-A7F3', counter: 1041, nonce: '0x7B21..0F', tagCheck: 'Pass', freshness: 'Fresh', gps: 'Plausible', trust: 0.88, action: 'Accept' },
+      { timestamp: '18:49:33', pseudoId: 'unknown-99E1', counter: 404, nonce: '0xFF12..01', tagCheck: 'Invalid', freshness: 'Skipped', gps: 'Skipped', trust: 0.00, action: 'Reject' },
+      { timestamp: '18:33:50', pseudoId: 'pseudo-B12C', counter: 820,  nonce: '0x11C4..7E', tagCheck: 'Pass', freshness: 'Fresh', gps: 'Plausible', trust: 0.44, action: 'Down-Weight' },
+      { timestamp: '18:22:14', pseudoId: 'pseudo-A7F3', counter: 1040, nonce: '0x5D88..A2', tagCheck: 'Pass', freshness: 'Fresh', gps: 'Plausible', trust: 0.92, action: 'Accept' }
+    ];
+
+    let confirmedHazardCount = 12;
+    let totalPackets = 157;
+    let acceptedCount = 148;
+    let downWeightedCount = 5;
+    let invalidTagCount = 2;
+    let replayCount = 2;
+    let currentSecFilter = 'All';
+    let selectedHazardId = hazards[0].id;
+    let simCounter = 1043;
+
+    // ---- Navigation & Auth ----
+    function navigate(viewName) {
+      document.querySelectorAll('.app-view').forEach(el => el.classList.add('hidden'));
+      const target = document.getElementById('view-' + viewName);
+      if (target) {
+        target.classList.remove('hidden');
+        target.classList.remove('view-enter');
+        void target.offsetWidth;
+        target.classList.add('view-enter');
+      }
+      document.querySelectorAll('.side-nav-btn').forEach(btn => {
+        if (btn.dataset.nav === viewName) {
+          btn.className = 'side-nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold bg-tealAccent/15 text-tealAccent border border-tealAccent/30 transition';
+        } else {
+          btn.className = 'side-nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:text-white hover:bg-card transition border border-transparent';
+        }
+      });
+      document.querySelectorAll('.mobile-nav-btn').forEach(btn => {
+        if (btn.dataset.nav === viewName) {
+          btn.classList.add('text-tealAccent');
+          btn.classList.remove('text-slate-400');
+        } else {
+          btn.classList.remove('text-tealAccent');
+          btn.classList.add('text-slate-400');
+        }
+      });
+      closeMobileSheet();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      lucide.createIcons();
+    }
+
+    // ---- Render Map Pins ----
+    function renderMapPins() {
+      const mini = document.getElementById('mini-map-pins');
+      const full = document.getElementById('full-layer-pins');
+      mini.innerHTML = hazards.map(h => {
+        const fill = h.severity === 'High' ? '#F43F5E' : '#F59E0B';
+        return `
+          <g class="cursor-pointer" onclick="inspectHazard('${h.id}', true)">
+            ${h.severity === 'High' ? `<circle cx="${h.xMini}" cy="${h.yMini}" r="11" fill="${fill}" opacity="0.3" class="pulse-ring"/>` : ''}
+            <circle cx="${h.xMini}" cy="${h.yMini}" r="6" fill="${fill}" stroke="#08101E" stroke-width="1.8"/>
+          </g>
+        `;
+      }).join('');
+
+      full.innerHTML = hazards.map(h => {
+        const fill = h.severity === 'High' ? '#F43F5E' : '#F59E0B';
+        const isSel = h.id === selectedHazardId;
+        return `
+          <g class="cursor-pointer" onclick="inspectHazard('${h.id}', false)">
+            ${isSel ? `<circle cx="${h.xFull}" cy="${h.yFull}" r="16" fill="none" stroke="#14B8A6" stroke-width="2.5"/>` : ''}
+            ${h.severity === 'High' ? `<circle cx="${h.xFull}" cy="${h.yFull}" r="12" fill="${fill}" opacity="0.3" class="pulse-ring"/>` : ''}
+            <circle cx="${h.xFull}" cy="${h.yFull}" r="8" fill="${fill}" stroke="#08101E" stroke-width="2"/>
+            <text x="${h.xFull}" y="${h.yFull + 3}" fill="#fff" font-size="9" font-weight="bold" text-anchor="middle">!</text>
+          </g>
+        `;
+      }).join('');
+    }
+
+    function inspectHazard(id, jumpToMap) {
+      selectedHazardId = id;
+      if (jumpToMap) navigate('map');
+      renderMapPins();
+      const h = hazards.find(item => item.id === id) || hazards[0];
+      const sevClass = h.severity === 'High' ? 'bg-roseDanger/15 text-roseDanger border-roseDanger/30' : 'bg-amberWarn/15 text-amberWarn border-amberWarn/30';
+      const camClass = h.camera === 'Confirmed' ? 'text-emeraldOk' : h.camera === 'Uncertain' ? 'text-amberWarn' : 'text-slate-400';
+
+      const detailMarkup = `
+        <div class="space-y-4">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <span class="text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded border ${sevClass}">${h.severity} Severity</span>
+              <h3 class="text-lg font-bold text-white mt-2">${h.type}</h3>
+              <p class="text-xs font-mono text-slate-400">${h.location} • ${h.id}</p>
+            </div>
+            <span class="text-xs font-mono px-2 py-1 rounded-lg bg-emeraldOk/15 text-emeraldOk border border-emeraldOk/30">${h.ascon}</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5 text-xs font-mono">
+            <div class="bg-chrome border border-borderMain rounded-xl p-3">
+              <span class="text-[10px] text-slate-500 block">Confidence (0–1)</span>
+              <span class="text-base font-bold text-tealAccent">${h.confidence.toFixed(2)}</span>
+            </div>
+            <div class="bg-chrome border border-borderMain rounded-xl p-3">
+              <span class="text-[10px] text-slate-500 block">Sender Trust Weight</span>
+              <span class="text-base font-bold text-emeraldOk">${h.trust.toFixed(2)}</span>
+            </div>
+            <div class="bg-chrome border border-borderMain rounded-xl p-3">
+              <span class="text-[10px] text-slate-500 block">Timestamp</span>
+              <span class="text-white font-semibold">${h.timestamp}</span>
+            </div>
+            <div class="bg-chrome border border-borderMain rounded-xl p-3">
+              <span class="text-[10px] text-slate-500 block">Camera Confirmation</span>
+              <span class="${camClass} font-bold">${h.camera}</span>
+            </div>
+          </div>
+          <div class="bg-chrome border border-borderMain rounded-xl p-3">
+            <span class="text-[10px] font-mono text-slate-500 block mb-1">GNSS Coordinates</span>
+            <span class="text-xs font-mono text-slate-200">${h.coords}</span>
+          </div>
+          <p class="text-xs text-slate-300 leading-relaxed">${h.note}</p>
+        </div>
+      `;
+
+      document.getElementById('hazard-inspector').innerHTML = detailMarkup;
+      document.getElementById('mobile-sheet-body').innerHTML = detailMarkup;
+
+      // Open slide-up bottom sheet on mobile screens when a pin is clicked
+      if (window.innerWidth <= 768) {
+        openMobileSheet();
+      }
+    }
+
+    function openMobileSheet() {
+      document.getElementById('mobile-sheet-backdrop').classList.remove('hidden');
+      const sheet = document.getElementById('mobile-hazard-sheet');
+      sheet.classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeMobileSheet() {
+      const backdrop = document.getElementById('mobile-sheet-backdrop');
+      const sheet = document.getElementById('mobile-hazard-sheet');
+      if (backdrop) backdrop.classList.add('hidden');
+      if (sheet) sheet.classList.add('hidden');
+    }
+
+    function toggleMapLayer(layer, btn) {
+      const el = document.getElementById('full-layer-' + layer);
+      const active = btn.dataset.active === 'true';
+      btn.dataset.active = active ? 'false' : 'true';
+      if (active) {
+        el.style.display = 'none';
+        btn.className = 'map-toggle px-3 py-1.5 rounded-lg text-xs font-semibold bg-card border border-borderMain text-slate-400 transition';
+      } else {
+        el.style.display = '';
+        btn.className = 'map-toggle px-3 py-1.5 rounded-lg text-xs font-semibold bg-tealAccent text-slate-950 transition';
+      }
+    }
+
+    function selectRoute(type) {
+      const f = document.getElementById('full-route-fastest');
+      const s = document.getElementById('full-route-safest');
+      if (type === 'safest') {
+        s.setAttribute('stroke-width', '6'); s.setAttribute('opacity', '1');
+        f.setAttribute('stroke-width', '3'); f.setAttribute('opacity', '0.35');
+        showToast('Highlighting Safest Route (Risk: 1.8/10)', 'success');
+      } else {
+        f.setAttribute('stroke-width', '6'); f.setAttribute('opacity', '1');
+        s.setAttribute('stroke-width', '3'); s.setAttribute('opacity', '0.35');
+        showToast('Warning: Fastest Route passes 3 hazards (Risk: 7.4/10)', 'danger');
+      }
+    }
+
+    // ---- Render Hazard Feed & Security Snippets ----
+    function renderHazardFeed() {
+      const feed = document.getElementById('live-hazard-feed');
+      feed.innerHTML = hazards.map(h => {
+        const badge = h.severity === 'High'
+          ? 'bg-roseDanger/15 text-roseDanger border-roseDanger/30'
+          : 'bg-amberWarn/15 text-amberWarn border-amberWarn/30';
+        return `
+          <div onclick="inspectHazard('${h.id}', true)" class="cursor-pointer p-3 rounded-xl bg-chrome hover:bg-cardHover border border-borderMain transition flex items-start justify-between gap-2">
+            <div class="space-y-1">
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-bold text-white">${h.type}</span>
+                <span class="text-[9px] font-mono font-bold uppercase px-1.5 py-0.5 rounded border ${badge}">${h.severity}</span>
+              </div>
+              <div class="text-[11px] font-mono text-slate-400">${h.location} • ${h.timestamp}</div>
+              <div class="flex items-center gap-3 text-[10px] font-mono">
+                <span class="text-tealAccent">Conf: ${h.confidence.toFixed(2)}</span>
+                <span class="text-emeraldOk">Trust: ${h.trust.toFixed(2)}</span>
+              </div>
+            </div>
+            <i data-lucide="chevron-right" class="w-4 h-4 text-slate-500 mt-1 shrink-0"></i>
+          </div>
+        `;
+      }).join('');
+      lucide.createIcons();
+    }
+
+    function renderSecuritySnippet() {
+      const el = document.getElementById('dashboard-sec-snippet');
+      el.innerHTML = securityLogs.slice(0, 3).map(l => {
+        const c = l.action === 'Accept' ? 'text-emeraldOk' : l.action === 'Down-Weight' ? 'text-amberWarn' : 'text-roseDanger';
+        return `
+          <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-chrome border border-borderMain text-[11px] font-mono">
+            <span class="text-slate-300">${l.pseudoId} <span class="text-slate-500">#${l.counter}</span></span>
+            <span class="${c} font-bold">${l.action}</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function setSecurityFilter(filter, btn) {
+      currentSecFilter = filter;
+      document.querySelectorAll('.sec-pill').forEach(p => {
+        p.className = 'sec-pill px-3.5 py-1.5 rounded-full text-xs font-semibold bg-card border border-borderMain text-slate-300 hover:text-white transition';
+      });
+      btn.className = 'sec-pill px-3.5 py-1.5 rounded-full text-xs font-semibold bg-tealAccent text-slate-950 transition';
+      renderSecurityTable();
+    }
+
+    function renderSecurityTable() {
+      const query = (document.getElementById('sec-search')?.value || '').toLowerCase();
+      const tbody = document.getElementById('security-table-body');
+      const filtered = securityLogs.filter(l => {
+        const matchFilter = currentSecFilter === 'All' || l.action === currentSecFilter;
+        const matchQuery = !query || l.pseudoId.toLowerCase().includes(query) || l.nonce.toLowerCase().includes(query);
+        return matchFilter && matchQuery;
+      });
+      tbody.innerHTML = filtered.map(l => {
+        const actionBadge = l.action === 'Accept'
+          ? 'bg-emeraldOk/15 text-emeraldOk border-emeraldOk/30'
+          : l.action === 'Down-Weight'
+          ? 'bg-amberWarn/15 text-amberWarn border-amberWarn/30'
+          : 'bg-roseDanger/15 text-roseDanger border-roseDanger/30';
+        return `
+          <tr class="hover:bg-chrome/50 transition">
+            <td class="px-4 py-3 text-slate-400">${l.timestamp}</td>
+            <td class="px-4 py-3 text-white font-semibold">${l.pseudoId}</td>
+            <td class="px-4 py-3 text-slate-300">#${l.counter}</td>
+            <td class="px-4 py-3 text-tealAccent">${l.nonce}</td>
+            <td class="px-4 py-3 ${l.tagCheck === 'Pass' ? 'text-emeraldOk' : 'text-roseDanger'}">${l.tagCheck}</td>
+            <td class="px-4 py-3 ${l.freshness === 'Fresh' ? 'text-emeraldOk' : l.freshness === 'Replay' ? 'text-roseDanger' : 'text-slate-500'}">${l.freshness}</td>
+            <td class="px-4 py-3 ${l.gps === 'Plausible' ? 'text-slate-200' : 'text-slate-500'}">${l.gps}</td>
+            <td class="px-4 py-3 text-white">${l.trust.toFixed(2)}</td>
+            <td class="px-4 py-3"><span class="px-2 py-0.5 rounded border text-[10px] font-bold uppercase ${actionBadge}">${l.action}</span></td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function updateKPIs() {
+      const rate = ((acceptedCount / totalPackets) * 100).toFixed(1);
+      document.getElementById('kpi-hazards').textContent = confirmedHazardCount;
+      document.getElementById('kpi-accept-rate').innerHTML = `${rate}<span class="text-lg text-slate-400">%</span>`;
+      document.getElementById('sec-donut-pct').textContent = `${rate}%`;
+      document.getElementById('sec-count-accepted').textContent = acceptedCount;
+      document.getElementById('sec-count-downweighted').textContent = downWeightedCount;
+      document.getElementById('sec-count-invalid').textContent = invalidTagCount;
+      document.getElementById('sec-count-replay').textContent = replayCount;
+    }
+
+    // ---- Simulate Hazard Alert ----
+    function simulateHazardAlert() {
+      const now = new Date();
+      const ts = now.toTimeString().slice(0, 8);
+      const types = ['Pothole', 'Rough Road', 'Harsh Braking'];
+      const type = types[Math.floor(Math.random() * types.length)];
+      const sev = type === 'Pothole' ? 'High' : 'Moderate';
+      const conf = Number((0.82 + Math.random() * 0.16).toFixed(2));
+      const trust = Number((0.80 + Math.random() * 0.15).toFixed(2));
+      const id = 'HZ-' + (101 + hazards.length);
+      const nonceHex = '0x' + Math.floor(Math.random() * 65535).toString(16).toUpperCase().padStart(4, '0') + '..' + Math.floor(Math.random() * 255).toString(16).toUpperCase().padStart(2, '0');
+      const xOff = Math.floor(Math.random() * 140) - 70;
+      const yOff = Math.floor(Math.random() * 40) - 20;
+
+      const newHazard = {
+        id, type, severity: sev, confidence: conf, trust,
+        ascon: 'Valid Tag', timestamp: ts,
+        coords: `${(35.248 + Math.random() * 0.003).toFixed(5)}, ${(33.021 + Math.random() * 0.004).toFixed(5)}`,
+        camera: sev === 'High' ? 'Confirmed' : 'Uncertain',
+        xMini: 270 + xOff, yMini: 132 + yOff,
+        xFull: 350 + xOff * 1.3, yFull: 162 + yOff * 1.2,
+        location: 'Simulated Campus Seg',
+        note: 'Simulated MQTT telemetry packet verified by Ascon-AEAD128 and added to live risk map.'
+      };
+
+      hazards.unshift(newHazard);
+      securityLogs.unshift({
+        timestamp: ts, pseudoId: 'pseudo-A7F3', counter: simCounter++,
+        nonce: nonceHex, tagCheck: 'Pass', freshness: 'Fresh',
+        gps: 'Plausible', trust, action: 'Accept'
+      });
+
+      confirmedHazardCount += 1;
+      totalPackets += 1;
+      acceptedCount += 1;
+      selectedHazardId = id;
+      document.getElementById('last-sync-time').textContent = ts;
+
+      updateKPIs();
+      renderHazardFeed();
+      renderSecuritySnippet();
+      renderSecurityTable();
+      renderMapPins();
+      inspectHazard(id, false);
+      showToast(`Alert Verified: ${type} (${id}) • Conf ${conf}`, 'danger');
+    }
+
+    function toggleLed(bike, btn) {
+      const active = btn.dataset.on === 'true';
+      btn.dataset.on = active ? 'false' : 'true';
+      showToast(`Bicycle ${bike} warning LED ${active ? 'turned OFF' : 'turned ON'}.`, active ? 'info' : 'success');
+    }
+
+    // ---- Client-Side CSV / JSON Exports ----
+    function exportData(format) {
+      let content = '';
+      let mime = '';
+      let filename = '';
+      if (format === 'json') {
+        content = JSON.stringify({
+          project: 'SecureCycle-Coop',
+          exportedAt: new Date().toISOString(),
+          summary: { confirmedHazards: confirmedHazardCount, totalPackets, acceptedCount, downWeightedCount, invalidTagCount, replayCount },
+          hazards,
+          securityLogs
+        }, null, 2);
+        mime = 'application/json';
+        filename = 'securecycle_coop_export.json';
+      } else {
+        const headers = ['ID', 'Type', 'Severity', 'Confidence', 'TrustWeight', 'AsconStatus', 'Timestamp', 'Coordinates', 'Camera', 'Location'];
+        const rows = hazards.map(h => [h.id, h.type, h.severity, h.confidence, h.trust, h.ascon, h.timestamp, `"${h.coords}"`, h.camera, `"${h.location}"`].join(','));
+        content = [headers.join(','), ...rows].join('\n');
+        mime = 'text/csv';
+        filename = 'securecycle_coop_hazards.csv';
+      }
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast(`Exported ${filename}`, 'success');
+    }
+
+    // ---- Toast Notifications ----
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const styles =
+        type === 'success' ? 'border-emeraldOk/50 bg-[#0D211B] text-emeraldOk' :
+        type === 'danger'  ? 'border-roseDanger/50 bg-[#261018] text-roseDanger' :
+        'border-tealAccent/50 bg-[#0D1E2E] text-tealAccent';
+      el.className = `pointer-events-auto px-4 py-3 rounded-xl border ${styles} text-xs font-semibold shadow-2xl backdrop-blur-md transition-all duration-300`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(8px)';
+        setTimeout(() => el.remove(), 300);
+      }, 3000);
+    }
+
+    // ---- Initialize ----
+    window.addEventListener('DOMContentLoaded', () => {
+      updateKPIs();
+      renderMapPins();
+      renderHazardFeed();
+      renderSecuritySnippet();
+      renderSecurityTable();
+      inspectHazard(hazards[0].id, false);
+      navigate('dashboard');
+      lucide.createIcons();
+    });
+  </script>
+</body>
+</html>
